@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="CyberWave — browser-based 3D robotics workstation." />
+  <title>CyberWave | Robotics Simulation Studio</title>
+  <link rel="stylesheet" href="./style.css?v=2.3" />
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="brand-mark">C</span><span>CYBER<span class="accent">WAVE</span></span><small>ROBOTICS WORKSTATION</small></a>
+      <div class="top-actions">
+        <span class="connection"><i></i> LOCAL SIMULATION</span>
+        <button class="icon-btn" id="newBtn" title="Start a new workcell">＋ <span>New</span></button>
+        <button class="icon-btn" id="saveBtn" title="Save project">▣ <span>Save</span></button>
+        <button class="icon-btn" id="loadBtn" title="Load project">↥ <span>Load</span></button>
+        <button class="icon-btn" id="importBtn" title="Import project JSON">⇧ <span>Import</span></button>
+        <button class="icon-btn" id="importModelBtn" title="Import a .glb model">▧ <span>3D Model</span></button>
+        <button class="icon-btn" id="exportModelBtn" title="Export selected object as .glb">⇩ <span>3D Export</span></button>
+        <button class="primary-btn" id="exportBtn">Export scene ↓</button>
+        <input id="projectFile" type="file" accept=".json,application/json" hidden />
+        <input id="modelFile" type="file" accept=".glb,model/gltf-binary" hidden />
+      </div>
+    </header>
+
+    <nav class="toolbar">
+      <div class="tabs">
+        <button class="tab active" data-mode="edit">✥ &nbsp; EDIT</button>
+        <button class="tab" data-mode="simulate">▶ &nbsp; SIMULATE</button>
+        <button class="tab" data-mode="live">◉ &nbsp; LIVE</button>
+        <button class="tab" data-mode="replay">↶ &nbsp; REPLAY</button>
+      </div>
+      <div class="workspace-tools">
+        <button class="tool-btn active" data-tool="select" title="Select (Q)">↖ Select</button>
+        <button class="tool-btn" data-tool="move" title="Move (W)">↕ Move</button>
+        <button class="tool-btn" data-tool="rotate" title="Rotate (E)">⟳ Rotate</button>
+        <button class="tool-btn" data-tool="scale" title="Scale (R)">⤢ Scale</button>
+        <label class="snap-toggle"><input id="snapToggle" type="checkbox" /> Snap</label>
+        <span class="toolbar-right"><span class="mode-label" id="modeLabel">EDIT MODE</span><span class="divider"></span><span class="fps-dot"></span> 3D VIEWPORT</span>
+      </div>
+    </nav>
+
+    <main class="workspace">
+      <aside class="left-panel panel">
+        <div class="panel-heading"><span>SCENE LIBRARY</span><span class="muted">＋</span></div>
+        <div class="search-wrap"><span>⌕</span><input id="librarySearch" placeholder="Search components..." /></div>
+        <div class="category">ROBOTICS</div>
+        <button class="library-item selected" data-add="arm"><span class="item-icon cyan">⌘</span><span><b>Industrial Arm</b><small>6-axis articulated</small></span><span class="add">＋</span></button>
+        <button class="library-item" data-add="scara"><span class="item-icon cyan">◎</span><span><b>SCARA Robot</b><small>4-axis pick &amp; place</small></span><span class="add">＋</span></button>
+        <button class="library-item" data-add="cartesian"><span class="item-icon cyan">⊞</span><span><b>Cartesian Robot</b><small>3-axis gantry</small></span><span class="add">＋</span></button>
+        <button class="library-item" data-add="delta"><span class="item-icon cyan">△</span><span><b>Delta Robot</b><small>Parallel mechanism</small></span><span class="add">＋</span></button>
+        <button class="library-item" data-add="cobot"><span class="item-icon cyan">⌘</span><span><b>Collaborative Arm</b><small>6-axis cobot</small></span><span class="add">＋</span></button>
+        <button class="library-item" data-add="mobile"><span class="item-icon cyan">▰</span><span><b>Mobile Robot</b><small>Autonomous platform</small></span><span class="add">＋</span></button>
+        <div class="category">FACTORY COMPONENTS</div>
+        <button class="library-item" data-add="table"><span class="item-icon">▤</span><span><b>Worktable</b><small>Assembly surface</small></span><span class="add">＋</span></button>
+        <button class="library-item" data-add="box"><span class="item-icon orange">▣</span><span><b>Workpiece</b><small>Steel cube</small></span><span class="add">＋</span></button>
+        <button class="library-item" data-add="conveyor"><span class="item-icon">▥</span><span><b>Conveyor</b><small>Material handling</small></span><span class="add">＋</span></button>
+        <button class="library-item" data-add="sensor"><span class="item-icon purple">◎</span><span><b>Proximity Sensor</b><small>Distance sensor</small></span><span class="add">＋</span></button>
+        <button class="library-item" data-add="camera"><span class="item-icon purple">◉</span><span><b>Vision Camera</b><small>Inspection sensor</small></span><span class="add">＋</span></button>
+        <button class="library-item" data-add="rack"><span class="item-icon">▤</span><span><b>Storage Rack</b><small>Material storage</small></span><span class="add">＋</span></button>
+        <button class="library-item" data-add="barrier"><span class="item-icon orange">▥</span><span><b>Safety Barrier</b><small>Workcell perimeter</small></span><span class="add">＋</span></button>
+        <div class="category">WORKSPACE</div>
+        <div class="scene-tree" id="sceneTree"></div>
+        <div class="scene-actions">
+          <button id="undoBtn" title="Undo (Ctrl+Z)">↶</button>
+          <button id="redoBtn" title="Redo (Ctrl+Y)">↷</button>
+          <button id="duplicateBtn" title="Duplicate selected (Ctrl+D)">⧉</button>
+          <button id="deleteBtn" title="Delete selected (Delete)">⌫</button>
+        </div>
+        <div class="left-footer"><span class="pulse"></span> All systems operational</div>
+      </aside>
+
+      <section class="viewport-wrap">
+        <div id="viewport"></div>
+        <div class="viewport-overlay top-left"><span class="live-dot"></span> <span id="cameraLabel">PERSPECTIVE VIEW</span> <span class="overlay-sep">/</span> METERS</div>
+        <div class="viewport-overlay top-right"><button id="cameraView" title="Toggle perspective / orthographic">◇</button><button id="viewPreset" title="Cycle camera views">⬆</button><button id="homeView" title="Reset camera">⌂</button><button id="gridToggle" title="Toggle grid">▦</button><button id="fullscreenBtn" title="Fullscreen">⛶</button></div>
+        <div class="viewport-overlay bottom-left"><span class="axis x">X</span><span class="axis y">Y</span><span class="axis z">Z</span><span class="coords" id="coordinates">X 0.00 &nbsp; Y 0.00 &nbsp; Z 0.00</span></div>
+        <div class="viewport-overlay bottom-right"><span class="keycap">SHIFT</span> + DRAG TO PAN &nbsp; • &nbsp; SCROLL TO ZOOM</div>
+        <div class="empty-hint" id="emptyHint">Your virtual workcell is ready.</div>
+      </section>
+
+      <aside class="right-panel panel">
+        <div class="panel-heading"><span>PROJECT SETTINGS</span><span class="muted">•••</span></div>
+        <div class="project-name"><small>PROJECT NAME</small><input id="projectName" value="Arm Workcell" aria-label="Project name" /><span class="status-pill">UNSAVED CHANGES</span></div>
+        <div class="section-title">ROBOT CONFIGURATION</div>
+        <div class="robot-card"><div class="robot-thumb">⌘</div><div><b>Industrial Arm</b><small>6-axis · Generic model</small></div><span class="online">●</span></div>
+        <div class="section-title joint-heading">JOINT CONTROLS <span>DEGREES</span></div>
+        <p class="help-text" id="jointNotice">Joint sliders control the default Industrial Arm.</p>
+        <div id="jointControls"></div>
+        <div class="section-title">AI SCENE BUILDER</div>
+        <p class="help-text">Describe a workcell component or setup. The local demo understands a few starter commands.</p>
+        <div class="prompt-box"><textarea id="scenePrompt" rows="3" placeholder="e.g. Add a conveyor and two workpieces..."></textarea><button id="generateBtn">✦ &nbsp; Generate from prompt</button></div>
+        <div class="section-title">SIMULATION</div>
+        <div class="sim-stats"><div><small>STATE</small><b id="simState">IDLE</b></div><div><small>TIME</small><b id="simTime">00:00</b></div></div>
+        <label class="timeline-control">CYCLE TIMELINE<input id="simTimeline" type="range" min="0" max="12" step="0.1" value="0" aria-label="Simulation timeline" /></label>
+        <label class="speed-control">SIM SPEED <output id="speedValue">1.0×</output><input id="simSpeed" type="range" min="0.25" max="2" step="0.25" value="1" /></label>
+        <button class="run-btn" id="runBtn">▶ &nbsp; Run pick &amp; place</button>
+        <button class="replay-btn" id="replayBtn">↶ &nbsp; Replay cycle</button>
+        <button class="stop-btn" id="stopBtn">■ &nbsp; Stop</button>
+        <div class="simulation-message" id="simulationMessage" role="status">Ready — local visual simulation only.</div>
+      </aside>
+    </main>
+    <footer class="statusbar"><span>CYBERWAVE ENGINE <b>2.0.0</b></span><span>SCENE: <b>ARM_WORKCELL</b></span><span>RENDERER: <b>WEBGL</b></span><span class="status-right">Built for makers <span class="accent">◆</span></span></footer>
+  </div>
+  <script type="module" src="./app.js?v=2.3"></script>
+</body>
+</html>
